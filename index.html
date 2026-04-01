@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APAC Macro Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0b0f1a; --bg-card: #111827; --bg-card-hover: #1a2235; --bg-surface: #151d2e;
+  --border: #1e293b; --border-accent: #2d3a52; --text: #e2e8f0; --text-muted: #8896ab;
+  --text-dim: #5a6a80; --accent: #60a5fa; --accent-glow: rgba(96,165,250,0.15);
+  --green: #34d399; --red: #f87171; --radius: 10px; --radius-sm: 6px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'DM Sans', -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+.app { max-width: 1280px; margin: 0 auto; padding: 0 24px 40px; }
+.header { padding: 28px 0 20px; border-bottom: 1px solid var(--border); }
+.header-content { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.header-left { display: flex; align-items: center; gap: 14px; }
+.header-icon { width: 44px; height: 44px; border-radius: var(--radius); background: linear-gradient(135deg, #60a5fa, #818cf8); display: flex; align-items: center; justify-content: center; color: white; flex-shrink: 0; }
+.header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.subtitle { font-size: 13px; color: var(--text-muted); margin-top: 2px; letter-spacing: 1px; font-weight: 500; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.last-update { font-size: 12px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.status-dot.loading { background: var(--accent); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.nav { display: flex; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; overflow-x: auto; }
+.nav-btn { font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; padding: 8px 18px; border-radius: 100px; border: 1px solid transparent; background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.nav-btn:hover { color: var(--text); background: var(--bg-surface); }
+.nav-btn.active { color: var(--accent); background: var(--accent-glow); border-color: rgba(96,165,250,0.25); }
+.fx-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin-top: 16px; }
+.fx-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: all 0.2s; }
+.fx-card:hover { border-color: var(--border-accent); background: var(--bg-card-hover); transform: translateY(-1px); }
+.fx-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.fx-flag { font-size: 20px; }
+.fx-currency { font-size: 12px; font-weight: 600; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.5px; }
+.fx-rate { font-size: 22px; font-weight: 700; font-family: 'JetBrains Mono', monospace; letter-spacing: -0.5px; }
+.fx-country { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+.chart-section { margin-top: 32px; }
+.chart-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.section-title { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+.chart-container { position: relative; height: 420px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+.currency-toggle { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggle-btn { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 100px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
+.toggle-btn:hover { border-color: var(--border-accent); color: var(--text); }
+.toggle-btn.active { background: var(--accent-glow); border-color: rgba(96,165,250,0.3); color: var(--accent); }
+.table-title { font-size: 14px; font-weight: 600; color: var(--text-muted); margin: 32px 0 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+.table-wrapper { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 10px 14px; background: var(--bg-surface); color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+td.positive { color: var(--green); }
+td.negative { color: var(--red); }
+.country-cell { font-family: 'DM Sans', sans-serif; font-weight: 500; color: var(--text); }
+.note { font-size: 12px; color: var(--text-dim); margin-top: 12px; font-style: italic; }
+.footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); text-align: center; }
+.footer p { font-size: 12px; color: var(--text-dim); letter-spacing: 0.3px; }
+.loading-msg { display: flex; align-items: center; justify-content: center; height: 300px; color: var(--text-dim); font-size: 14px; flex-direction: column; gap: 12px; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.key-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.key-row { display: flex; gap: 10px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+.key-input { font-family: 'JetBrains Mono', monospace; font-size: 13px; padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-surface); color: var(--text); flex: 1; min-width: 200px; outline: none; }
+.key-input:focus { border-color: var(--accent); }
+.key-btn { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; padding: 8px 20px; border-radius: var(--radius-sm); border: none; background: var(--accent); color: #0b0f1a; cursor: pointer; transition: all 0.2s; }
+.key-btn:hover { background: #93c5fd; }
+.key-status { font-size: 12px; color: var(--green); margin-top: 8px; }
+.key-status.error { color: var(--red); }
+.rate-type-label { display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(96,165,250,0.1); color: var(--accent); font-weight: 500; }
+.empty-msg { padding: 40px; text-align: center; color: var(--text-dim); }
+@media (max-width: 768px) {
+  .app { padding: 0 16px 32px; }
+  .header h1 { font-size: 18px; }
+  .fx-cards { grid-template-columns: repeat(2, 1fr); }
+  .chart-header { flex-direction: column; align-items: flex-start; }
+  .header-right { display: none; }
+  .chart-container { height: 320px; padding: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="header-content">
+      <div class="header-left">
+        <div class="header-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div>
+          <h1>APAC Macro Dashboard</h1>
+          <p class="subtitle">SG &middot; JP &middot; AU &middot; KR &middot; ID &middot; PH &middot; VN &middot; MY</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="last-update" id="lastUpdate"></span>
+        <span class="status-dot" id="statusDot"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- API Keys -->
+  <div id="keysSection" style="margin-top:20px;">
+    <div class="key-section">
+      <strong style="color:var(--accent);">1. ExchangeRate-API key</strong>
+      <p style="color:var(--text-muted);font-size:13px;margin-top:4px;">For live FX rates. Free at <a href="https://www.exchangerate-api.com/" target="_blank" style="color:var(--accent)">exchangerate-api.com</a></p>
+      <div class="key-row">
+        <input type="text" class="key-input" id="fxKeyInput" placeholder="Paste ExchangeRate-API key...">
+      </div>
+      <div id="fxKeyStatus"></div>
+    </div>
+    <div class="key-section">
+      <strong style="color:var(--accent);">2. FRED API key</strong>
+      <p style="color:var(--text-muted);font-size:13px;margin-top:4px;">For monthly interest rates. Free at <a href="https://fred.stlouisfed.org/docs/api/api_key.html" target="_blank" style="color:var(--accent)">fred.stlouisfed.org</a></p>
+      <div class="key-row">
+        <input type="text" class="key-input" id="fredKeyInput" placeholder="Paste FRED API key...">
+      </div>
+      <div id="fredKeyStatus"></div>
+    </div>
+    <button class="key-btn" style="margin-top:8px;width:100%;padding:12px;font-size:14px;" onclick="loadAllData()">Load Dashboard &rarr;</button>
+  </div>
+
+  <nav class="nav" id="mainNav" style="display:none;">
+    <button class="nav-btn active" onclick="switchTab('fx',this)">FX Rates</button>
+    <button class="nav-btn" onclick="switchTab('inflation',this)">Inflation</button>
+    <button class="nav-btn" onclick="switchTab('interestRate',this)">Interest Rate</button>
+    <button class="nav-btn" onclick="switchTab('gdpGrowth',this)">GDP Growth</button>
+  </nav>
+
+  <div class="tab-content" id="tab-fx">
+    <h2 class="section-title">Live EUR Exchange Rates</h2>
+    <div class="fx-cards" id="fxCards"></div>
+    <div class="chart-section">
+      <div class="chart-header">
+        <h2 class="section-title">EUR/APAC &mdash; 6 Month Trend</h2>
+        <div class="currency-toggle" id="fxToggle"></div>
+      </div>
+      <div class="chart-container"><canvas id="fxChart"></canvas></div>
+      <p class="note">Historical data from ECB via Frankfurter. Some currencies (e.g. VND, PHP) may not be available.</p>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-inflation">
+    <div class="chart-header"><h2 class="section-title">Inflation (CPI, Annual %)</h2></div>
+    <div class="chart-container"><canvas id="inflationChart"></canvas></div>
+    <h3 class="table-title">Latest Data</h3>
+    <div class="table-wrapper" id="inflationTable"></div>
+    <p class="note">Source: World Bank Open Data</p>
+  </div>
+
+  <div class="tab-content" id="tab-interestRate">
+    <div class="chart-header"><h2 class="section-title">Policy / Interbank Rate &mdash; Monthly (%)</h2></div>
+    <div class="chart-container"><canvas id="interestRateChart"></canvas></div>
+    <h3 class="table-title">Latest 12 Months</h3>
+    <div class="table-wrapper" id="interestRateTable"><div class="empty-msg">Loading...</div></div>
+    <p class="note">Source: FRED (OECD Main Economic Indicators). JP/AU/KR/ID = central bank policy rate. SG/PH/VN/MY = 3-month interbank rate.</p>
+  </div>
+
+  <div class="tab-content" id="tab-gdpGrowth">
+    <div class="chart-header"><h2 class="section-title">GDP Growth (Annual %)</h2></div>
+    <div class="chart-container"><canvas id="gdpGrowthChart"></canvas></div>
+    <h3 class="table-title">Latest Data</h3>
+    <div class="table-wrapper" id="gdpGrowthTable"></div>
+    <p class="note">Source: World Bank Open Data</p>
+  </div>
+
+  <footer class="footer"><p>Data: World Bank &middot; FRED/OECD &middot; ECB (Frankfurter) &middot; ExchangeRate-API</p></footer>
+</div>
+
+<script>
+const COUNTRIES = {
+  SGP:{name:'Singapore',currency:'SGD',flag:'\u{1F1F8}\u{1F1EC}'},
+  JPN:{name:'Japan',currency:'JPY',flag:'\u{1F1EF}\u{1F1F5}'},
+  AUS:{name:'Australia',currency:'AUD',flag:'\u{1F1E6}\u{1F1FA}'},
+  KOR:{name:'South Korea',currency:'KRW',flag:'\u{1F1F0}\u{1F1F7}'},
+  IDN:{name:'Indonesia',currency:'IDR',flag:'\u{1F1EE}\u{1F1E9}'},
+  PHL:{name:'Philippines',currency:'PHP',flag:'\u{1F1F5}\u{1F1ED}'},
+  VNM:{name:'Vietnam',currency:'VND',flag:'\u{1F1FB}\u{1F1F3}'},
+  MYS:{name:'Malaysia',currency:'MYR',flag:'\u{1F1F2}\u{1F1FE}'},
+};
+const COLORS = {SGP:'#e74c3c',JPN:'#3498db',AUS:'#2ecc71',KOR:'#9b59b6',IDN:'#f39c12',PHL:'#1abc9c',VNM:'#e67e22',MYS:'#34495e'};
+const FX_CURRENCIES = ['SGD','JPY','AUD','KRW','IDR','PHP','VND','MYR'];
+const WB_CODES = 'SGP;JPN;AUS;KOR;IDN;PHL;VNM;MYS';
+
+// FRED series: central bank rate where available, 3M interbank otherwise
+const FRED_SERIES = {
+  SGP:{id:'IR3TIB01SGM156N',type:'Interbank 3M'},
+  JPN:{id:'IRSTCB01JPM156N',type:'Central Bank'},
+  AUS:{id:'IRSTCB01AUM156N',type:'Central Bank'},
+  KOR:{id:'IRSTCB01KRM156N',type:'Central Bank'},
+  IDN:{id:'IRSTCB01IDM156N',type:'Central Bank'},
+  PHL:{id:'IR3TIB01PHM156N',type:'Interbank 3M'},
+  VNM:{id:'IR3TIB01VNM156N',type:'Interbank 3M'},
+  MYS:{id:'IR3TIB01MYM156N',type:'Interbank 3M'},
+};
+
+let fxChartInstance=null, macroCharts={}, selectedFxCurrencies=['SGD','JPY','AUD','MYR'], fxHistoryData=null;
+
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ===== KEY MANAGEMENT =====
+(function(){
+  const fk=localStorage.getItem('fx_api_key'), frk=localStorage.getItem('fred_api_key');
+  if(fk){document.getElementById('fxKeyInput').value=fk;document.getElementById('fxKeyStatus').innerHTML='<p class="key-status">Loaded from browser</p>';}
+  if(frk){document.getElementById('fredKeyInput').value=frk;document.getElementById('fredKeyStatus').innerHTML='<p class="key-status">Loaded from browser</p>';}
+  if(fk||frk) loadAllData();
+})();
+
+// ===== FX LIVE =====
+async function fetchLiveFX(key){
+  if(!key)return;
+  try{
+    const r=await fetch('https://v6.exchangerate-api.com/v6/'+key+'/latest/EUR');
+    const d=await r.json();
+    if(d.result==='error'){document.getElementById('fxKeyStatus').innerHTML='<p class="key-status error">FX Error: '+d['error-type']+'</p>';return;}
+    document.getElementById('lastUpdate').textContent='FX: '+new Date(d.time_last_update_utc).toLocaleDateString('en-SG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    let h='';
+    FX_CURRENCIES.forEach(c=>{
+      const rate=d.conversion_rates[c], co=Object.values(COUNTRIES).find(v=>v.currency===c);
+      if(rate&&co) h+='<div class="fx-card"><div class="fx-card-header"><span class="fx-flag">'+co.flag+'</span><span class="fx-currency">EUR/'+c+'</span></div><div class="fx-rate">'+rate.toFixed(4)+'</div><div class="fx-country">'+co.name+'</div></div>';
+    });
+    document.getElementById('fxCards').innerHTML=h;
+  }catch(e){console.error('FX:',e);}
+}
+
+// ===== FX HISTORICAL =====
+async function fetchHistoricalFX(){
+  const end=new Date(),start=new Date();start.setDate(start.getDate()-180);
+  const fmt=d=>d.toISOString().split('T')[0];
+  try{
+    const r=await fetch('https://api.frankfurter.app/'+fmt(start)+'..'+fmt(end)+'?from=EUR&to='+FX_CURRENCIES.join(','));
+    const d=await r.json(),dates=Object.keys(d.rates).sort(),avail=Object.keys(d.rates[dates[0]]||{});
+    fxHistoryData={dates,rates:d.rates,availableCurrencies:avail};
+    buildFxToggle(avail);renderFxChart();
+  }catch(e){console.error('Hist FX:',e);}
+}
+function buildFxToggle(avail){
+  let h='';FX_CURRENCIES.forEach(c=>{
+    const co=Object.values(COUNTRIES).find(v=>v.currency===c),ok=avail.includes(c),on=selectedFxCurrencies.includes(c)&&ok;
+    h+='<button class="toggle-btn '+(on?'active':'')+'" '+(ok?'':'disabled style="opacity:0.3"')+' onclick="toggleFxCurrency(\''+c+'\',this)">'+((co?co.flag:'')+' '+c)+'</button>';
+  });document.getElementById('fxToggle').innerHTML=h;
+}
+function toggleFxCurrency(c,btn){
+  if(selectedFxCurrencies.includes(c)){if(selectedFxCurrencies.length>1){selectedFxCurrencies=selectedFxCurrencies.filter(x=>x!==c);btn.classList.remove('active');}}
+  else{selectedFxCurrencies.push(c);btn.classList.add('active');}
+  renderFxChart();
+}
+function renderFxChart(){
+  if(!fxHistoryData)return;
+  const{dates,rates,availableCurrencies}=fxHistoryData;
+  const active=selectedFxCurrencies.filter(c=>availableCurrencies.includes(c));
+  const ds=active.map(cur=>{
+    const ce=Object.entries(COUNTRIES).find(([,v])=>v.currency===cur),code=ce?ce[0]:cur;
+    return{label:(COUNTRIES[code]?COUNTRIES[code].flag+' ':'')+cur,data:dates.map(d=>(rates[d]||{})[cur]??null),borderColor:COLORS[code]||'#999',backgroundColor:'transparent',borderWidth:2,pointRadius:0,pointHitRadius:10,tension:0.3,spanGaps:true};
+  });
+  if(fxChartInstance)fxChartInstance.destroy();
+  fxChartInstance=new Chart(document.getElementById('fxChart'),{type:'line',data:{labels:dates,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#8896ab',font:{family:"'DM Sans'",size:12}}},tooltip:{backgroundColor:'#111827',borderColor:'#2d3a52',borderWidth:1,titleColor:'#e2e8f0',bodyColor:'#8896ab',titleFont:{family:"'JetBrains Mono'",size:12},bodyFont:{family:"'JetBrains Mono'",size:11},callbacks:{label:ctx=>' '+ctx.dataset.label+': '+(ctx.parsed.y?.toFixed(4))}}},scales:{x:{ticks:{color:'#8896ab',font:{size:11},maxTicksLimit:12,callback:function(v){const d=new Date(this.getLabelForValue(v));return d.getDate()+'/'+(d.getMonth()+1);}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8896ab',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}}}}});
+}
+
+// ===== FRED MONTHLY INTEREST RATES =====
+async function fetchFredSeries(sid,key){
+  try{
+    const r=await fetch('https://api.stlouisfed.org/fred/series/observations?series_id='+sid+'&api_key='+key+'&file_type=json&observation_start=2015-01-01&sort_order=asc');
+    const d=await r.json();
+    if(d.error_code){console.warn('FRED '+sid+':',d.error_message);return[];}
+    return(d.observations||[]).filter(o=>o.value!=='.').map(o=>({date:o.date,value:parseFloat(o.value)}));
+  }catch(e){console.error('FRED '+sid+':',e);return[];}
+}
+async function fetchAllFredRates(key){
+  const codes=Object.keys(FRED_SERIES);
+  const results=await Promise.all(codes.map(c=>fetchFredSeries(FRED_SERIES[c].id,key).then(data=>({code:c,data}))));
+  const allDates=new Set();results.forEach(r=>r.data.forEach(d=>allDates.add(d.date)));
+  const sorted=[...allDates].sort();
+  return sorted.map(date=>{const row={date};results.forEach(r=>{const m=r.data.find(d=>d.date===date);row[r.code]=m?m.value:null;});return row;});
+}
+function renderInterestChart(data){
+  const labels=data.map(d=>d.date);
+  const ds=Object.keys(COUNTRIES).map(code=>({
+    label:COUNTRIES[code].flag+' '+COUNTRIES[code].name,
+    data:data.map(d=>d[code]??null),borderColor:COLORS[code],backgroundColor:'transparent',
+    borderWidth:2,pointRadius:0,pointHitRadius:10,tension:0.3,spanGaps:true
+  }));
+  if(macroCharts.ir)macroCharts.ir.destroy();
+  macroCharts.ir=new Chart(document.getElementById('interestRateChart'),{type:'line',data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#8896ab',font:{family:"'DM Sans'",size:12}}},tooltip:{backgroundColor:'#111827',borderColor:'#2d3a52',borderWidth:1,titleColor:'#e2e8f0',bodyColor:'#8896ab',titleFont:{family:"'JetBrains Mono'",size:12},bodyFont:{family:"'JetBrains Mono'",size:11},callbacks:{label:ctx=>' '+ctx.dataset.label+': '+(ctx.parsed.y?.toFixed(2))+'%'}}},scales:{x:{ticks:{color:'#8896ab',font:{size:11},maxTicksLimit:18,callback:function(v){const d=this.getLabelForValue(v);if(!d)return'';const p=d.split('-');return p[1]+'/'+p[0].slice(2);}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8896ab',font:{size:11},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}}}}});
+}
+function renderInterestTable(data){
+  const codes=Object.keys(COUNTRIES),latest=data.slice(-12);
+  let h='<table><thead><tr><th>Country</th><th>Type</th>';
+  latest.forEach(d=>{const p=d.date.split('-');h+='<th>'+p[1]+'/'+p[0].slice(2)+'</th>';});
+  h+='</tr></thead><tbody>';
+  codes.forEach(c=>{
+    h+='<tr><td class="country-cell">'+COUNTRIES[c].flag+' '+COUNTRIES[c].name+'</td>';
+    h+='<td><span class="rate-type-label">'+FRED_SERIES[c].type+'</span></td>';
+    latest.forEach(d=>{const v=d[c];const cls=v!=null?(v>=0?'positive':'negative'):'';h+='<td class="'+cls+'">'+(v!=null?v.toFixed(2)+'%':'—')+'</td>';});
+    h+='</tr>';
+  });
+  h+='</tbody></table>';
+  document.getElementById('interestRateTable').innerHTML=h;
+}
+
+// ===== WORLD BANK =====
+async function fetchWB(indicator){
+  const yr=new Date().getFullYear();
+  try{
+    const r=await fetch('https://api.worldbank.org/v2/country/'+WB_CODES+'/indicator/'+indicator+'?format=json&per_page=500&date=2010:'+yr);
+    const d=await r.json();if(!d[1])return[];
+    return d[1].filter(x=>x.value!==null).map(x=>({country:x.countryiso3code,year:parseInt(x.date),value:parseFloat(x.value.toFixed(2))}));
+  }catch(e){console.error('WB:',e);return[];}
+}
+function pivotByYear(raw){
+  const years=[...new Set(raw.map(d=>d.year))].sort(),codes=Object.keys(COUNTRIES);
+  return years.map(y=>{const row={year:y};codes.forEach(c=>{const e=raw.find(d=>d.year===y&&d.country===c);row[c]=e?e.value:null;});return row;});
+}
+function renderMacroChart(cid,data){
+  const ds=Object.keys(COUNTRIES).map(c=>({label:COUNTRIES[c].flag+' '+COUNTRIES[c].name,data:data.map(d=>d[c]),borderColor:COLORS[c],backgroundColor:'transparent',borderWidth:2,pointRadius:0,pointHitRadius:10,tension:0.3,spanGaps:true}));
+  if(macroCharts[cid])macroCharts[cid].destroy();
+  macroCharts[cid]=new Chart(document.getElementById(cid),{type:'line',data:{labels:data.map(d=>d.year),datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#8896ab',font:{family:"'DM Sans'",size:12}}},tooltip:{backgroundColor:'#111827',borderColor:'#2d3a52',borderWidth:1,titleColor:'#e2e8f0',bodyColor:'#8896ab',titleFont:{family:"'JetBrains Mono'",size:12},bodyFont:{family:"'JetBrains Mono'",size:11},callbacks:{label:ctx=>' '+ctx.dataset.label+': '+(ctx.parsed.y?.toFixed(1))+'%'}}},scales:{x:{ticks:{color:'#8896ab',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8896ab',font:{size:11},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}}}}});
+}
+function renderMacroTable(tid,data){
+  const codes=Object.keys(COUNTRIES),latest=data.slice(-5);
+  let h='<table><thead><tr><th>Country</th>';latest.forEach(d=>{h+='<th>'+d.year+'</th>';});h+='</tr></thead><tbody>';
+  codes.forEach(c=>{h+='<tr><td class="country-cell">'+COUNTRIES[c].flag+' '+COUNTRIES[c].name+'</td>';latest.forEach(d=>{const v=d[c];const cls=v!=null?(v>=0?'positive':'negative'):'';h+='<td class="'+cls+'">'+(v!=null?v.toFixed(1)+'%':'—')+'</td>';});h+='</tr>';});
+  h+='</tbody></table>';document.getElementById(tid).innerHTML=h;
+}
+
+// ===== MAIN =====
+async function loadAllData(){
+  const fxKey=document.getElementById('fxKeyInput').value.trim();
+  const fredKey=document.getElementById('fredKeyInput').value.trim();
+  if(fxKey)localStorage.setItem('fx_api_key',fxKey);
+  if(fredKey)localStorage.setItem('fred_api_key',fredKey);
+
+  document.getElementById('keysSection').style.display='none';
+  document.getElementById('mainNav').style.display='flex';
+  document.getElementById('tab-fx').classList.add('active');
+  document.getElementById('statusDot').className='status-dot loading';
+
+  // Parallel fetch
+  const [inflation,gdp]=await Promise.all([
+    fetchWB('FP.CPI.TOTL.ZG'),
+    fetchWB('NY.GDP.MKTP.KD.ZG'),
+    fetchHistoricalFX(),
+    fxKey?fetchLiveFX(fxKey):Promise.resolve(),
+    fredKey?fetchAllFredRates(fredKey).then(d=>{if(d.length){renderInterestChart(d);renderInterestTable(d);}}):Promise.resolve(),
+  ]);
+
+  const ip=pivotByYear(inflation||[]),gp=pivotByYear(gdp||[]);
+  if(ip.length){renderMacroChart('inflationChart',ip);renderMacroTable('inflationTable',ip);}
+  if(gp.length){renderMacroChart('gdpGrowthChart',gp);renderMacroTable('gdpGrowthTable',gp);}
+  if(!fredKey) document.getElementById('interestRateTable').innerHTML='<div class="empty-msg">Add a FRED API key to see monthly interest rate data.</div>';
+
+  document.getElementById('statusDot').className='status-dot';
+}
+</script>
+</body>
+</html>
